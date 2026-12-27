@@ -70,6 +70,8 @@ input, select { padding: 5px 9px; border: 1px solid var(--line); border-radius: 
 #help dl { columns: 2; column-gap: 36px; margin-top: 16px; }
 #help div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; break-inside: avoid; }
 #help dd { order: -1; }
+#help h3 { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+#help p { margin-top: 6px; color: var(--dim); }
 kbd { padding: 1px 7px; border-radius: 5px; border: 1px solid currentColor; font: 12px var(--sans); opacity: .8; white-space: nowrap; }
 #toast { position: absolute; z-index: 4; left: 50%; top: 28px; display: flex; gap: 12px; align-items: center; max-width: 80vw; padding: 9px 16px; border-radius: 12px; background: var(--panel); opacity: 0; transform: translate(-50%, -12px); transition: .22s; pointer-events: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }

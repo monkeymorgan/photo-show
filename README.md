@@ -38,7 +38,7 @@ It needs [uv](https://docs.astral.sh/uv/). `PHOTO_ROOT` changes the photo folder
 ## What happens to your photos
 
 - **Delete** moves the file to the macOS Bin, never further. A Live Photo's picture and video go together. A file that changed since it was listed is left alone.
-- **Tags** are normal Finder tags, stored on the file, so Finder and Spotlight can find them too.
+- **Tags** are normal Finder tags, stored on the file, so Finder and Spotlight can find them too. They can be lost if you email or upload a photo, or copy it to a non-Mac drive.
 - **Rotate** is remembered on the file for this app only. The picture is not rewritten, so other apps show it as before.
 - Just after the show moves on by itself, D, T, R and the number keys pause instead of acting, so a late press can't hit the wrong photo.
 - Chrome can't show HEIC, so JPEG copies are made in `data/cache` (up to 2 GB; the oldest go first when it starts).

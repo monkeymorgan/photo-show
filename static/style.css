@@ -1,0 +1,79 @@
+:root { color-scheme: dark; --ink: #f6f0e7; --dim: #f6f0e7a8; --line: #f6f0e726; --glow: #f0b46a; --panel: #1b1713ee;
+  --serif: ui-serif, "New York", Georgia, serif; --sans: -apple-system, "SF Pro Text", system-ui, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #0d0b09; color: var(--ink); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+body.idle { cursor: none; }
+
+/* the photo, on a soft blur of itself */
+#stage, .slide, .slide .back { position: absolute; inset: 0; overflow: hidden; }
+.slide { opacity: 0; transition: opacity .9s ease; }
+.slide.on { opacity: 1; }
+.slide.quick { transition-duration: .18s; }
+.slide .back { inset: -8%; background: center/cover; filter: blur(50px) brightness(.42) saturate(1.15); }
+.slide .drift { position: absolute; inset: 0; }
+.playing .slide.photo .drift { animation: drift var(--for, 8s) ease-out both; }
+@keyframes drift { to { transform: scale(1.045); } }
+.slide .main { position: absolute; left: 50%; top: 50%; object-fit: contain; box-shadow: 0 20px 80px #0008; }
+.slide .motion { opacity: 0; transition: opacity .2s; }
+.slide .motion.on { opacity: 1; }
+.broken { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--dim); }
+#shade { position: absolute; inset: auto 0 0; height: 36vh; pointer-events: none; background: linear-gradient(transparent, #0009); }
+
+#caption { position: absolute; left: 40px; bottom: 34px; max-width: 65vw; text-shadow: 0 1px 14px #000a; transition: opacity .3s; }
+#caption h1 { font: 400 clamp(26px, 3.2vw, 46px)/1.1 var(--serif); letter-spacing: -.01em; text-wrap: balance; }
+#caption p { margin-top: 8px; color: #f6f0e7d0; }
+#tags { display: flex; flex-wrap: wrap; gap: 6px; }
+#tags span { margin-top: 10px; padding: 2px 10px; border-radius: 99px; background: var(--glow); color: #2a1a06; font-weight: 600; text-shadow: none; }
+.bare #caption, .bare #shade { opacity: 0; }
+
+.chrome { position: absolute; transition: opacity .35s; }
+.idle .chrome { opacity: 0; pointer-events: none; }
+.chrome button, button.chrome { padding: 8px 14px; border-radius: 99px; background: #14110ea6; backdrop-filter: blur(18px); }
+.chrome button:hover, button.chrome:hover { background: #2c251eda; }
+#summary { left: 32px; top: 26px; max-width: 55vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tools { right: 32px; top: 26px; display: flex; gap: 8px; }
+#transport { right: 32px; bottom: 34px; display: flex; gap: 8px; align-items: center; }
+#b-play { min-width: 74px; }
+#progress { position: absolute; inset: auto 0 0; height: 2px; }
+#progress i { display: block; height: 100%; background: var(--glow); opacity: .75; transform-origin: left; transform: scaleX(0); }
+#progress i.run { animation: fill var(--for) linear both; }
+@keyframes fill { to { transform: scaleX(1); } }
+
+.panel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(30px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .25s; }
+.panel.open { opacity: 1; pointer-events: auto; transform: none !important; }
+.panel h2 { font: 400 26px var(--serif); }
+#filters { inset: 0 auto 0 0; width: min(400px, 100vw); padding: 26px 28px 40px; overflow-y: auto; transform: translateX(-30px); }
+#filters header { display: flex; justify-content: space-between; align-items: center; }
+#filters h3 { margin: 24px 0 9px; font-size: 13px; font-weight: 600; color: var(--dim); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips + .chips, #f-last, #f-years { margin-top: 10px; }
+.chips button, #reset, #f-last button, [data-close] { padding: 5px 11px; border-radius: 8px; background: #f6f0e714; }
+.chips button:hover { background: #f6f0e72b; }
+.chips button[aria-pressed=true] { background: var(--glow); color: #2a1a06; font-weight: 600; }
+.chips small { margin-left: 6px; font-size: 12px; opacity: .65; font-variant-numeric: tabular-nums; }
+.chips.small button { padding: 4px 8px; }
+.chips .none { opacity: .45; }
+.chips kbd { margin-right: 7px; }
+#f-last, .range { display: flex; gap: 8px; align-items: center; }
+.range { margin-top: 12px; flex-wrap: wrap; }
+input, select { padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; background: #0005; }
+#last-n { width: 66px; }
+#reset { margin-top: 26px; }
+#tagger { left: 50%; top: 84px; width: min(520px, 92vw); margin-left: calc(min(520px, 92vw) / -2); padding: 18px; border-radius: 16px; transform: translateY(-14px); }
+#tag-input { width: 100%; padding: 10px 14px; font-size: 17px; }
+#tagger .chips { margin-top: 12px; max-height: 30vh; overflow-y: auto; }
+#tagger p { margin-top: 12px; font-size: 12px; color: var(--dim); }
+#help { left: 50%; top: 50%; translate: -50% -50%; width: min(620px, 94vw); padding: 28px 32px; border-radius: 18px; transform: scale(.98); }
+#help dl { columns: 2; column-gap: 36px; margin-top: 16px; }
+#help div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; break-inside: avoid; }
+#help dd { order: -1; }
+kbd { padding: 1px 7px; border-radius: 5px; border: 1px solid currentColor; font: 12px var(--sans); opacity: .8; white-space: nowrap; }
+#toast { position: absolute; z-index: 4; left: 50%; top: 28px; display: flex; gap: 12px; align-items: center; max-width: 80vw; padding: 9px 16px; border-radius: 12px; background: var(--panel); opacity: 0; transform: translate(-50%, -12px); transition: .22s; pointer-events: none; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#toast img { width: 54px; height: 40px; object-fit: cover; border-radius: 6px; }
+#toast button { color: var(--glow); font-weight: 600; }
+@media (max-width: 720px) { #caption { left: 20px; bottom: 90px; max-width: 90vw; } #summary { left: 14px; top: 70px; max-width: 90vw; } #tools { right: 14px; top: 16px; } #transport { right: 14px; bottom: 26px; } #help dl { columns: 1; } }
+@media (prefers-reduced-motion: reduce) { .slide, .panel, #toast { transition-duration: .01s; } .playing .slide.photo .drift { animation: none; } }

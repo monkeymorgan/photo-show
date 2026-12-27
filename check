@@ -1,0 +1,4 @@
+#!/bin/bash
+# Runs every test. Uses generated pictures in a temporary folder and a pretend Bin.
+cd "$(dirname "$0")" || exit 1
+.venv/bin/python -m unittest discover -s tests && node --test tests/*.test.mjs

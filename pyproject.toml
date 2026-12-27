@@ -1,0 +1,6 @@
+[project]
+name = "photo-show"
+version = "0.1.0"
+description = "Slideshow for a dated photo folder, with keys to tag, rotate and delete"
+requires-python = ">=3.13"
+dependencies = ["flask", "pillow", "pillow-heif"]

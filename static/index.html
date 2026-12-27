@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Photo Show</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23221d18'/><circle cx='16' cy='16' r='7' fill='%23f0b46a'/></svg>">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-token="SESSION_TOKEN">
+<main id="stage" aria-live="off"></main>
+<div id="shade"></div>
+
+<button id="summary" class="chrome" title="Filters (/)"></button>
+<div id="tools" class="chrome">
+  <button id="b-tag" title="Tag (T)">Tag</button>
+  <button id="b-rotate" title="Rotate right (R)">Rotate</button>
+  <button id="b-delete" title="Move to the Bin (D)">Delete</button>
+  <button id="b-help" title="All shortcuts (?)">Keys</button>
+</div>
+
+<section id="caption"><h1 id="date"></h1><p id="where"></p><div id="tags"></div></section>
+<div id="transport" class="chrome">
+  <button id="b-prev" title="Back (←)" aria-label="Back">‹</button>
+  <button id="b-play" title="Play or pause (Space)"></button>
+  <button id="b-next" title="Next (→)" aria-label="Next">›</button>
+</div>
+<div id="progress"><i></i></div>
+
+<aside id="filters" class="panel" inert aria-label="Filters">
+  <header><h2>Show me</h2><button data-close aria-label="Close filters">Done</button></header>
+  <h3>Time</h3><div id="f-relative" class="chips"></div>
+  <form id="f-last">Last <input id="last-n" type="number" min="1" max="999" value="6" aria-label="Number">
+    <select id="last-unit" aria-label="Unit"><option>days</option><option>weeks</option><option selected>months</option><option>years</option></select><button>Show</button></form>
+  <div id="f-years" class="chips"></div><div id="f-months" class="chips small"></div>
+  <div class="range"><label>From <input type="date" id="from"></label><label>To <input type="date" id="to"></label></div>
+  <h3>Source</h3><div id="f-sources" class="chips"></div>
+  <h3>Tags</h3><div id="f-tags" class="chips"></div>
+  <h3>Type</h3><div id="f-kind" class="chips"></div>
+  <h3>Order</h3><div id="f-order" class="chips"></div>
+  <h3>Seconds each</h3><div id="f-seconds" class="chips"></div>
+  <button id="reset">Clear filters</button>
+</aside>
+
+<section id="tagger" class="panel" inert aria-label="Tags">
+  <form><input id="tag-input" maxlength="60" autocomplete="off" placeholder="Add a tag, then Enter" aria-label="Add a tag"></form>
+  <div id="tag-choices" class="chips"></div><p>Keys 1 to 9 work at any time, without opening this.</p>
+</section>
+
+<section id="help" class="panel" inert aria-label="Keyboard shortcuts"><h2>Keys</h2><dl id="keys"></dl></section>
+<div id="toast" role="status"></div>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

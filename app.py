@@ -1,5 +1,5 @@
 """Local slideshow page. Listens on 127.0.0.1 only."""
-import hashlib, hmac, json, os, re, secrets, subprocess, sys, threading, time
+import errno, hashlib, hmac, json, os, re, secrets, subprocess, sys, threading, time
 from pathlib import Path
 from flask import Flask, abort, jsonify, request, send_file
 from PIL import Image, ImageOps
@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = Path(os.environ.get("PHOTO_ROOT", "~/Pictures/2020s")).expanduser().resolve()
 DATA = Path(os.environ.get("PHOTO_DATA", HERE / "data")).expanduser()
 PORT = int(os.environ.get("PORT", 8790))
+COPIES = Path(os.environ.get("PHOTO_COPIES", "~/Pictures/Photo Show Copies")).expanduser()
 CACHE, CACHE_MAX, LONG_SIDE = DATA / "cache", 2_000_000_000, 2880
 pillow_heif.register_heif_opener()
 app = Flask(__name__, static_folder=str(HERE / "static"), static_url_path="/static")
@@ -18,6 +19,7 @@ TOKEN = secrets.token_urlsafe(32)       # new each start; only our own page is g
 lock = threading.RLock()
 making = [threading.Lock() for _ in range(4)]
 items = {}
+job = None                              # the latest "copy to a new folder"
 
 
 @app.before_request
@@ -201,6 +203,106 @@ def undo():
         p = last["photo"]
         items[p["id"]] = p
     return jsonify(photo=view(p))
+
+
+# --- Copying the filtered photos to a new folder. The originals are only read.
+
+def new_folder(parent, name):
+    """Make a folder that wasn't there before: 'Name', or 'Name 2' and so on if that is taken."""
+    name = re.sub(r"[/:\x00-\x1f]+", "-", name).strip(" .-")[:100].strip()
+    if not name:
+        raise ValueError("Give the new folder a name.")
+    if (parent / name).resolve().is_relative_to(ROOT):
+        raise ValueError("Choose a place outside your photo folder, or the copies would join the slideshow.")
+    parent.mkdir(parents=True, exist_ok=True)
+    n = 1
+    while True:
+        folder = parent / (name if n == 1 else f"{name} {n}")
+        try:
+            folder.mkdir()
+            return folder
+        except FileExistsError:
+            n += 1
+
+
+def copy_names(p, used):
+    """[from, new name] for a photo, keeping a Live Photo's two names alike. The same name from two sources gets ' (2)'."""
+    files = [Path(f) for f in (p["path"], p["live"]) if f]
+    n = 1
+    while True:
+        names = [f.stem + ("" if n == 1 else f" ({n})") + f.suffix for f in files]
+        if not any(x.casefold() in used for x in names):
+            used.update(x.casefold() for x in names)
+            return list(zip(files, names))
+        n += 1
+
+
+def run_copy(j, photos):
+    used = set()
+    try:
+        for p in photos:
+            if j["stop"]:
+                j["state"] = "stopped"
+                return
+            made = []
+            try:
+                for path, name in copy_names(p, used):
+                    mac.copy(path, Path(j["folder"]) / name)
+                    made.append(Path(j["folder"]) / name)
+                j["done"] += 1
+            except OSError as e:
+                for f in made:                  # no half of a Live Photo
+                    f.unlink(missing_ok=True)
+                if e.errno in (errno.ENOSPC, errno.EDQUOT) or not os.path.isdir(j["folder"]):
+                    raise
+                j["failed"].append(p["rel"])
+        j["state"] = "done"
+    except Exception as e:                      # the page must always learn that it ended
+        j.update(state="error", error="The disk is full." if getattr(e, "errno", 0) in (errno.ENOSPC, errno.EDQUOT) else str(e))
+
+
+def job_view():
+    return jsonify(job=job and {k: job[k] for k in ("state", "done", "total", "folder", "failed", "error")}, parent=str(COPIES))
+
+
+@app.get("/api/copy")
+def copy_state():
+    return job_view()
+
+
+@app.post("/api/copy")
+def copy_start():
+    global job
+    body = request.get_json()
+    with lock:
+        if job and job["state"] == "copying":
+            raise ValueError("Another copy is still running.")
+        photos = [items[i] for i in dict.fromkeys(body["ids"]) if i in items]
+        if not photos:
+            raise ValueError("There are no photos to copy.")
+        folder = new_folder(Path(body.get("parent") or COPIES).expanduser(), str(body["name"]))
+        job = dict(state="copying", done=0, total=len(photos), folder=str(folder), failed=[], error=None, stop=False)
+        threading.Thread(target=run_copy, args=(job, photos), daemon=True).start()
+    return job_view()
+
+
+@app.post("/api/copy/stop")
+def copy_stop():
+    if job:
+        job["stop"] = True
+    return job_view()
+
+
+@app.post("/api/copy/reveal")
+def copy_reveal():
+    if job:
+        subprocess.run(["open", job["folder"]], check=False, timeout=20)
+    return jsonify(ok=True)
+
+
+@app.post("/api/choose-folder")
+def choose_folder():
+    return jsonify(path=mac.choose_folder())
 
 
 @app.post("/api/reveal/<i>")

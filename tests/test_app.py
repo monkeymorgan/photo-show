@@ -1,8 +1,8 @@
-import os, sys, tempfile, unittest
+import errno, os, sys, tempfile, time, unittest
 from pathlib import Path
 from unittest import mock
 TMP = Path(tempfile.mkdtemp(prefix="photo-show-test-")).resolve()
-os.environ.update(PHOTO_ROOT=str(TMP / "photos"), PHOTO_DATA=str(TMP / "data"))
+os.environ.update(PHOTO_ROOT=str(TMP / "photos"), PHOTO_DATA=str(TMP / "data"), PHOTO_COPIES=str(TMP / "copies"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PIL import Image
 import app, library, mac
@@ -120,6 +120,57 @@ class Changing(Base):
         self.pic.write_bytes(b"new")
         self.assertEqual(self.post("/api/undo").status_code, 400)
         self.assertEqual(self.pic.read_bytes(), b"new")
+
+
+class Copying(Base):
+    def copy(self, name="Trip", **more):
+        ids = [p["id"] for p in self.get("/api/photos").json["photos"]]
+        r = self.post("/api/copy", dict(ids=ids, name=name, **more))
+        if r.status_code != 200:
+            return r
+        for _ in range(500):
+            j = self.get("/api/copy").json["job"]
+            if j["state"] != "copying":
+                return j
+            time.sleep(.01)
+        self.fail("the copy did not end")
+
+    def test_copies_keep_tags_dates_and_live_video_and_leave_originals(self):
+        self.pic.with_suffix(".MOV").write_bytes(b"m")
+        os.utime(self.pic, (1e9, 1e9))
+        mac.change_tag(self.pic, "Print", True)
+        before = self.pic.read_bytes()
+        j = self.copy()
+        out = Path(j["folder"])
+        self.assertEqual((j["state"], j["done"], j["failed"]), ("done", 1, []))
+        self.assertEqual(sorted(f.suffix for f in out.iterdir()), [".HEIC", ".MOV"])
+        new = out / self.pic.name
+        self.assertEqual((new.read_bytes(), mac.tags(new), new.stat().st_mtime), (before, ["Print"], 1e9))
+        new.write_bytes(b"changed copy")
+        self.assertEqual((self.pic.read_bytes(), mac.tags(self.pic)), (before, ["Print"]))
+
+    def test_same_name_from_two_sources_and_a_taken_folder_name(self):
+        other = TMP / "photos/2026/2026 Sam Camera"; other.mkdir(exist_ok=True)
+        (other / self.pic.name.lower()).write_bytes(b"other")
+        first, second = self.copy("Two/names"), self.copy("Two/names")
+        self.assertEqual(len(list(Path(first["folder"]).iterdir())), 2)
+        self.assertEqual([Path(j["folder"]).name for j in (first, second)], ["Two-names", "Two-names 2"])
+
+    def test_bad_places_and_names_are_refused(self):
+        for name, more in ((" .. ", {}), ("x", dict(parent=str(TMP / "photos/2026")))):
+            self.assertEqual(self.copy(name, **more).status_code, 400)
+        self.assertFalse((TMP / "photos/2026/x").exists())
+
+    def test_one_bad_file_is_reported_but_a_full_disk_ends_it(self):
+        self.pic.with_suffix(".MOV").write_bytes(b"m")
+        real = mac.copy
+        for code, state in ((errno.EIO, "done"), (errno.ENOSPC, "error")):
+            def fail(path, to):
+                if str(path).endswith(".MOV"): raise OSError(code, "no")
+                real(path, to)
+            with mock.patch.object(mac, "copy", fail):
+                j = self.copy()
+            self.assertEqual((j["state"], j["done"], list(Path(j["folder"]).iterdir())), (state, 0, []))
 
 
 if __name__ == "__main__":

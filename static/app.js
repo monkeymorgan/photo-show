@@ -221,6 +221,9 @@ function drawFilters() {
   const byTime = choose(all, f, now, 'time'), count = time => choose(byTime, { ...f, time }, now).length;
   $('summary').textContent = `${describe()}  ·  ${list.length.toLocaleString('en-GB')}`;
   if (panel() !== $('filters')) return;
+  const found = choose(all, f, now);
+  $('b-copy').textContent = `Copy ${things(found.length, found)} to a new folder…`;
+  $('b-copy').hidden = !found.length;
   $('f-relative').replaceChildren(...RELATIVE.map(([label, time]) => chip(label, count(time), same(t, time), () => set({ time }))));
   const calendar = c => set({ time: c.years.length || c.months.length ? c : { mode: 'all' } });
   const years = [...new Set(all.map(p => p.taken.slice(0, 4)))].sort().reverse();
@@ -264,14 +267,83 @@ function drawTagger() {
   $('tag-choices').replaceChildren(...names.map(t => chip(t, undefined, p.tags.includes(t), () => setTag(t), slots.indexOf(t) + 1 || '')));
 }
 
+// --- Copying what the filters show to a new folder
+
+let copying = [], copyParent = '', watching = 0;
+const n2 = n => n.toLocaleString('en-GB');
+const things = (n, photos) => n2(n) + ' ' + (photos.every(p => p.kind === 'photo') ? 'photo' : photos.every(p => p.kind === 'video') ? 'video' : 'item') + (n === 1 ? '' : 's');
+const copyForm = $('copier').querySelector('form');
+async function openCopier() {
+  if (panel()) toggle();
+  try {
+    const { job, parent } = await api('copy');
+    copyParent ||= parent;
+    if (job?.state === 'copying') { copyView(job); toggle('copier'); return watchCopy(); }
+  } catch (e) { return toast(e.message); }
+  copying = choose(all, f);                 // the filters as they are now, including tags just added or removed
+  if (!copying.length) return toast('Nothing matches these filters, so there is nothing to copy.');
+  copyForm.hidden = false;
+  $('copy-run').hidden = true;
+  $('copy-title').textContent = `Copy ${things(copying.length, copying)}`;
+  $('copy-what').textContent = describe();
+  $('copy-name').value = (describe().split('  ·  ').filter(x => x !== 'Any time' && x !== 'All sources').join(', ') || 'All photos').slice(0, 100);
+  $('copy-parent').textContent = copyParent;
+  toggle('copier');
+  $('copy-name').select();
+}
+function copyView(j) {
+  const running = j.state === 'copying', name = j.folder.split('/').pop();
+  copyForm.hidden = true;
+  $('copy-run').hidden = false;
+  $('copy-title').textContent = { copying: 'Copying…', done: 'Copied', stopped: 'Stopped', error: 'The copy did not finish' }[j.state];
+  $('copy-what').textContent = `To “${name}”`;
+  Object.assign($('copy-bar'), { max: j.total, value: j.done + j.failed.length });
+  $('copy-status').textContent = [`${n2(j.done)} of ${n2(j.total)} copied.`, j.failed.length ? `${n2(j.failed.length)} could not be copied: ${j.failed.slice(0, 3).join(', ')}${j.failed.length > 3 ? '…' : ''}` : '', j.error || ''].filter(Boolean).join(' ');
+  const b = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
+  if ($('copy-buttons').dataset.state === j.state && $('copy-buttons').children.length) return;
+  $('copy-buttons').dataset.state = j.state;
+  $('copy-buttons').replaceChildren(...(running ? [b('Stop', () => api('copy/stop', {}).catch(e => toast(e.message))), b('Carry on watching', () => toggle())]
+    : [b('Close', () => toggle()), b('Show in Finder', () => api('copy/reveal', {}).catch(e => toast(e.message)), 'go')]));
+}
+async function watchCopy() {
+  const mine = ++watching;
+  while (mine === watching) {
+    let job;
+    try { ({ job } = await api('copy')); } catch (e) { return toast(e instanceof TypeError ? 'Photo Show stopped, so the copy may not be finished.' : e.message); }
+    if (!job) return;
+    copyView(job);
+    if (job.state !== 'copying') {
+      if (panel() !== $('copier')) toast((job.state === 'done' ? '' : $('copy-title').textContent + '. ') + $('copy-status').textContent, { action: ['Show in Finder', () => api('copy/reveal', {}).catch(e => toast(e.message))] });
+      return;
+    }
+    await new Promise(r => setTimeout(r, 400));
+  }
+}
+copyForm.onsubmit = async e => {
+  e.preventDefault();
+  const go = copyForm.querySelector('.go');
+  if (go.disabled) return;
+  go.disabled = true;
+  try {
+    const { job } = await api('copy', { ids: copying.map(p => p.id), name: $('copy-name').value, parent: copyParent });
+    copyView(job);
+    watchCopy();
+  } catch (e) { toast(e.message); } finally { go.disabled = false; }
+};
+$('copy-change').onclick = async () => {
+  try { const { path } = await api('choose-folder', {}); if (path) $('copy-parent').textContent = copyParent = path; } catch (e) { toast(e.message); }
+};
+document.querySelector('[data-cancel]').onclick = () => toggle();
+$('b-copy').onclick = openCopier;
+
 // --- Keys and buttons
 
 const KEYS = [['Play or pause', 'Space'], ['Back, next', '← →'], ['Move to the Bin', 'D'], ['Undo delete', 'Z'], ['Tag', 'T'], ['Tag with one key', '1 – 9'], ['Rotate right, left', 'R  ⇧R'],
-  ['Filters', '/'], ['Shuffle again', 'S'], ['Play Live Photo', 'L'], ['Sound on videos', 'M'], ['Hide the caption', 'I'], ['Full screen', 'F'], ['Show in Finder', 'O'], ['Close', 'Esc'], ['This list', '?']];
+  ['Filters', '/'], ['Shuffle again', 'S'], ['Play Live Photo', 'L'], ['Sound on videos', 'M'], ['Hide the caption', 'I'], ['Full screen', 'F'], ['Show in Finder', 'O'], ['Copy these to a new folder', 'C'], ['Close', 'Esc'], ['This list', '?']];
 $('keys').replaceChildren(...KEYS.map(([what, key]) => el('div', {}, el('dt', {}, el('kbd', { textContent: key })), el('dd', { textContent: what }))));
 const press = {
   ' ': () => setPlaying(!playing), arrowright: () => go(1), arrowleft: () => go(-1), d: () => remove(), delete: () => remove(), backspace: () => remove(), z: () => undo(), u: () => undo(),
-  t: () => { if (cur() && !tooSoon()) toggle('tagger'); }, r: e => rotate(!e.shiftKey), '/': () => toggle('filters'), '?': () => toggle('help'), l: motion,
+  t: () => { if (cur() && !tooSoon()) toggle('tagger'); }, r: e => rotate(!e.shiftKey), '/': () => toggle('filters'), '?': () => toggle('help'), c: () => openCopier(), l: motion,
   s: () => { set({ order: 'shuffle' }); toast('Shuffled'); }, i: () => body.classList.toggle('bare'), o: attempt(async p => { if (p) await api('reveal/' + p.id, {}); }),
   m: () => { muted = !muted; document.querySelectorAll('video').forEach(v => { v.muted = muted; }); toast(muted ? 'Sound off' : 'Sound on'); },
   f: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(),

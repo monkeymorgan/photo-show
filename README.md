@@ -23,6 +23,7 @@ It needs [uv](https://docs.astral.sh/uv/). `PHOTO_ROOT` changes the photo folder
 | T | Tag | I | Hide the caption |
 | 1 to 9 | Tag with one key | F | Full screen |
 | R, Shift+R | Rotate right, left | O | Show in Finder |
+| C | Copy these to a new folder | ? | All keys |
 
 `1` is Favourite. Each new tag takes the next free number; the order is in `data/tag-keys.json`.
 
@@ -30,6 +31,15 @@ It needs [uv](https://docs.astral.sh/uv/). `PHOTO_ROOT` changes the photo folder
 
 - **Time:** the last 7 or 30 days, 3 or 12 months, or any number of days, weeks, months or years. Also "on this day", "this week in past years", years, months, and from/to dates. Relative times count back from today.
 - **Source, tags, type** (photos, videos or both) and **order**. The number beside each choice is how many it would show.
+
+## Copy to a new folder
+
+Press `C`, or use the button at the bottom of the filters, to copy everything the current filters show, not only what the slideshow has reached. You choose the name and place; without a choice it goes in `~/Pictures/Photo Show Copies` (`PHOTO_COPIES` changes that).
+
+- The originals are only read. The folder is always a new one: if the name is taken, it becomes "Name 2".
+- Dates and Finder tags are copied too, and a Live Photo's video comes along. All copies are in one folder; if two sources share a file name, the second gets "(2)".
+- On the same APFS disk the copies take almost no extra space, because macOS shares the data until one of them changes.
+- A photo you rotated here is copied unrotated for other apps, because the picture itself is never rewritten.
 
 ## Folders
 

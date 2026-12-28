@@ -54,6 +54,29 @@ def change_tag(path, tag, on):
     return tags(path)
 
 
+_libc.copyfile.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_void_p, ctypes.c_uint32]
+COPY_ALL, COPY_CLONE = 0xF, 1 << 24          # copyfile.h: contents, dates and tags; clone where the disk can
+
+
+def copy(path, to):
+    """Copy a file with its dates and tags. On the same disk it is an APFS clone, which takes no extra space.
+    Never replaces a file, and leaves no half-made copy behind."""
+    if os.path.lexists(to):
+        raise FileExistsError(17, "There is already a file there", str(to))
+    if _libc.copyfile(os.fsencode(path), os.fsencode(to), None, COPY_ALL | COPY_CLONE):
+        e = ctypes.get_errno()
+        if os.path.lexists(to):
+            os.unlink(to)
+        raise OSError(e, os.strerror(e), str(path))
+
+
+def choose_folder():
+    """The normal macOS folder picker. None when cancelled."""
+    r = subprocess.run(["osascript", "-e", "activate", "-e", 'POSIX path of (choose folder with prompt "Put the new folder in")'],
+                       capture_output=True, text=True)
+    return r.stdout.strip() or None
+
+
 TRASH = """ObjC.import('Foundation')
 function run(a) {
   const u = $.NSURL.fileURLWithPath($(a[0])), o = $(), e = $()

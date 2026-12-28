@@ -61,7 +61,15 @@ body.idle { cursor: none; }
 .range { margin-top: 12px; flex-wrap: wrap; }
 input, select { padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; background: #0005; }
 #last-n { width: 66px; }
-#reset { margin-top: 26px; }
+#ends { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+#b-copy, #copier button { padding: 5px 11px; border-radius: 8px; background: #f6f0e714; }
+#copier { left: 50%; top: 50%; translate: -50% -50%; width: min(520px, 94vw); padding: 26px 30px; border-radius: 18px; transform: scale(.98); }
+#copier p { margin-top: 10px; color: var(--dim); overflow-wrap: anywhere; }
+#copier label { display: block; margin-top: 18px; }
+#copy-name { display: block; width: 100%; margin-top: 6px; padding: 10px 14px; font-size: 17px; }
+#copier footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+#copier .go { background: var(--glow); color: #2a1a06; font-weight: 600; }
+#copy-bar { width: 100%; margin-top: 20px; accent-color: var(--glow); }
 #tagger { left: 50%; top: 84px; width: min(520px, 92vw); margin-left: calc(min(520px, 92vw) / -2); padding: 18px; border-radius: 16px; transform: translateY(-14px); }
 #tag-input { width: 100%; padding: 10px 14px; font-size: 17px; }
 #tagger .chips { margin-top: 12px; max-height: 30vh; overflow-y: auto; }

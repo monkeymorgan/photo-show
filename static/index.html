@@ -38,12 +38,23 @@
   <h3>Type</h3><div id="f-kind" class="chips"></div>
   <h3>Order</h3><div id="f-order" class="chips"></div>
   <h3>Seconds each</h3><div id="f-seconds" class="chips"></div>
-  <button id="reset">Clear filters</button>
+  <div id="ends"><button id="b-copy"></button><button id="reset">Clear filters</button></div>
 </aside>
 
 <section id="tagger" class="panel" inert aria-label="Tags">
   <form><input id="tag-input" maxlength="60" autocomplete="off" placeholder="Add a tag, then Enter" aria-label="Add a tag"></form>
   <div id="tag-choices" class="chips"></div><p>Keys 1 to 9 work at any time, without opening this.</p>
+</section>
+
+<section id="copier" class="panel" inert aria-labelledby="copy-title">
+  <h2 id="copy-title"></h2><p id="copy-what"></p>
+  <form>
+    <label>Folder name <input id="copy-name" maxlength="100" autocomplete="off" required></label>
+    <p>In <span id="copy-parent"></span> <button type="button" id="copy-change">Change…</button></p>
+    <p>The originals stay where they are. Tags are copied too.</p>
+    <footer><button type="button" data-cancel>Cancel</button><button class="go">Copy</button></footer>
+  </form>
+  <div id="copy-run" hidden><progress id="copy-bar"></progress><p id="copy-status" role="status"></p><footer id="copy-buttons"></footer></div>
 </section>
 
 <section id="help" class="panel" inert aria-label="Keyboard shortcuts"><h2>Keys</h2><dl id="keys"></dl>
